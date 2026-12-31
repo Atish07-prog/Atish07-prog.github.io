@@ -9,13 +9,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 
-<!--
-  QUICK EDIT GUIDE (search for "EDIT:")
-  Put these files in the same folder as index.html:
-    profile.jpg, resume.pdf, msd-pid.png, drone-telemetry.png, inverted-pendulum.png
-  Missing images show a labelled placeholder, so the page never looks broken.
-  Course grades live in the COURSES list in the <script> at the bottom.
--->
 
 <style>
   /* ---------- Theme: change colours here ---------- */
@@ -140,8 +133,65 @@
     * { transition: none !important; }
   }
 </style>
+<style>
+/* ================= ANIMATION & INTERACTION LAYER ================= */
+#journey{overflow:hidden}
+#progress{position:fixed;top:0;left:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(0);
+  background:linear-gradient(90deg,var(--blue),var(--cyan));z-index:30}
+#about{position:relative;overflow:hidden}
+#stars{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#about .wrap{position:relative}
+h1{background:linear-gradient(100deg,var(--text) 35%,var(--cyan) 50%,var(--text) 65%);background-size:250% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+@keyframes shine{from{background-position:100% 0}to{background-position:-50% 0}}
+.tagline{min-height:1.7em}
+.caret{display:inline-block;width:.55em;height:1.05em;margin-left:3px;background:var(--cyan);vertical-align:text-bottom;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.photo{animation:float 6s ease-in-out infinite}
+.photo::before,.photo::after{transition:width .35s,height .35s}
+.photo:hover::before,.photo:hover::after{width:70px;height:70px}
+@keyframes float{50%{translate:0 -10px}}
+.scan{position:absolute;left:12px;right:12px;height:2px;background:var(--cyan);box-shadow:0 0 14px var(--cyan);opacity:.7;animation:scan 3.5s ease-in-out infinite;pointer-events:none}
+@keyframes scan{0%,100%{top:14px}50%{top:calc(100% - 16px)}}
+.stats{display:flex;flex-wrap:wrap;gap:36px;margin-top:34px}
+.stats b{display:block;font:500 1.7rem var(--mono);color:var(--cyan)}
+.stats span{font-size:.8rem;color:var(--muted)}
+.links a{position:relative}
+.links a::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:2px;background:var(--cyan);transform:scaleX(0);transition:transform .25s}
+.links a:hover::after,.links a.active::after{transform:scaleX(1)}
+.rv{opacity:0;translate:0 34px}
+.card,.rv{transition:opacity .7s,translate .7s,transform .2s,border-color .25s,box-shadow .25s}
+.rv.in{opacity:1;translate:0 0}
+.card{position:relative}
+.card::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;
+  background:radial-gradient(260px at var(--mx,50%) var(--my,50%),rgba(56,217,245,.13),transparent 70%)}
+.card:hover::after{opacity:1}
+.card:hover{box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.card .img-box img{transition:scale .5s}
+.card:hover .img-box img{scale:1.08}
+.card.pop{animation:pop .45s ease both}
+@keyframes pop{from{opacity:0;scale:.92}}
+#courseRows tr{animation:row .4s ease both}
+@keyframes row{from{opacity:0;translate:-20px 0}}
+.lab{display:grid;grid-template-columns:280px 1fr;gap:22px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;min-width:0}
+.panel label{display:flex;justify-content:space-between;font:.82rem var(--mono);margin-top:12px}
+.panel input[type=range]{width:100%;accent-color:var(--cyan)}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+#plot,#rig{display:block;width:100%}
+#plot{height:260px}#rig{height:90px}
+.readout{display:flex;flex-wrap:wrap;gap:22px;font:.8rem var(--mono);color:var(--muted);margin-top:10px}
+.readout b{color:var(--cyan);font-weight:500}
+#toTop{position:fixed;right:20px;bottom:20px;width:46px;height:46px;border-radius:50%;border:1px solid var(--cyan);
+  background:var(--panel);color:var(--cyan);font-size:1.2rem;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .3s,translate .3s;z-index:20}
+#toTop.on{opacity:1;pointer-events:auto}
+#toTop:hover{translate:0 -5px}
+@media(max-width:760px){.lab{grid-template-columns:1fr}.stats{gap:22px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}.caret,.scan{display:none}}
+</style>
 </head>
 <body>
+<div id="progress" aria-hidden="true"></div>
 
 <header>
   <nav class="wrap">
@@ -150,6 +200,7 @@
     <ul class="links" id="navLinks">
       <li><a href="#about">About</a></li>
       <li><a href="#projects">Projects</a></li>
+      <li><a href="#lab">Lab</a></li>
       <li><a href="#coursework">Coursework</a></li>
       <li><a href="#contact">Contact</a></li>
     </ul>
@@ -159,13 +210,14 @@
 <main>
   <!-- ========== HERO / ABOUT ========== -->
   <section id="about">
+    <canvas id="stars" aria-hidden="true"></canvas>
     <div class="wrap hero">
       <div>
         <p class="eyebrow">AEROSPACE ENGINEERING · IIT BOMBAY</p>
-        <h1>Atish Mishra</h1>
-        <p class="tagline">Control Systems &amp; Flight Dynamics | Flight Software</p>
+        <h1>Atish Kumar Mishra</h1>
+        <p class="tagline">Control Systems &amp; Propulsion | Aerospace Engineering</p>
         <!-- EDIT: your bio -->
-        <p class="bio">I'm an aerospace engineering student interested in control theory, dynamics and flight software. I like turning equations of motion into simulations, then designing controllers that make those systems behave. I want to build tools that help us understand and fly aerospace vehicles.</p>
+        <p class="bio">I'm an aerospace engineering student driven by controls and propulsion, while staying curious across all branches of aerospace. I love translating physics into simulations and designing control systems that make complex engines and vehicles behave. My goal is to build tools that push how we power, analyze, and fly aerospace systems.</p>
         <div class="buttons">
           <a class="btn primary" href="#projects">View Projects</a>
           <!-- EDIT: GitHub profile URL -->
@@ -175,6 +227,7 @@
         </div>
       </div>
       <div class="photo">
+        <i class="scan" aria-hidden="true"></i>
         <div class="img-box">
           <span>profile.jpeg</span>
           <!-- EDIT: profile photo path -->
@@ -184,7 +237,6 @@
     </div>
   </section>
 
-  <!-- ========== PROJECTS ========== -->
  <!-- ========== PROJECTS ========== -->
   <section id="projects">
     <div class="wrap">
@@ -241,6 +293,48 @@
             <a class="btn" href="https://github.com/Atish07-prog/Inverted-Pendulum-Control" target="_blank" rel="noopener">View on GitHub ↗</a>
           </div>
         </article>
+
+<article class="card">
+    <div class="img-box">
+        <img src="image5.png" alt="2-link robotic arm dynamics and control simulation" onerror="this.remove()">
+    </div>
+
+    <div class="card-body">
+        <div class="cats">
+            <span>Controls</span>
+        </div>
+
+        <h3>2-Link Robotic Arm — Dynamics & Control</h3>
+
+        <p>
+            Developed a Python-based simulation of a 2-link robotic manipulator,
+            implementing forward and inverse kinematics, dynamic modelling,
+            trajectory planning, and feedback control. Implemented PD, PID,
+            gravity compensation, and Computed Torque Control (CTC), with
+            robustness analysis under model uncertainties, joint friction,
+            and external disturbances.
+        </p>
+
+        <ul class="tags">
+            <li>Python</li>
+            <li>Robotics</li>
+            <li>Dynamic Modelling</li>
+            <li>Trajectory Planning</li>
+            <li>PID Control</li>
+            <li>Computed Torque Control</li>
+            <li>NumPy</li>
+            <li>SciPy</li>
+        </ul>
+
+        <a class="btn"
+           href="https://github.com/Atish07-prog/2-Link-Robotic-Arm-Dynamics-and-Control"
+           target="_blank"
+           rel="noopener">
+            View on GitHub ↗
+        </a>
+    </div>
+</article>
+
 
 
         <article class="card">
@@ -553,6 +647,167 @@
     });
   }, { rootMargin: "-45% 0px -50% 0px" });
   document.querySelectorAll("section").forEach(s => observer.observe(s));
+</script>
+<button id="toTop" aria-label="Back to top">↑</button>
+<script>
+(() => {
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+
+  // Scroll progress bar and back-to-top button
+  const bar = $("#progress"), top_ = $("#toTop");
+  const onScroll = () => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    bar.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
+    top_.classList.toggle("on", scrollY > 600);
+  };
+  addEventListener("scroll", onScroll, { passive: true }); onScroll();
+  top_.onclick = () => scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+
+  // Fade sections in as they appear
+  if (!still) {
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+    }), { threshold: .1 });
+    $$("h2,.eyebrow,.card,.panel,#coursework table,#location iframe,#contact .buttons")
+      .forEach(el => { el.classList.add("rv"); io.observe(el); });
+  }
+
+  // 3D tilt and spotlight on project cards
+  if (fine && !still) $$("#projects .card").forEach(c => {
+    c.addEventListener("pointermove", e => {
+      const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      c.style.setProperty("--mx", x + "px"); c.style.setProperty("--my", y + "px");
+      c.style.transform = `perspective(900px) rotateX(${(.5 - y / r.height) * 7}deg) rotateY(${(x / r.width - .5) * 7}deg) translateY(-6px)`;
+    });
+    c.addEventListener("pointerleave", () => c.style.transform = "");
+  });
+  // Animate cards when a filter is clicked
+  $("#projectFilters").addEventListener("click", () => $$("#projects .card:not([hidden])").forEach(c => {
+    c.classList.add("in"); c.classList.remove("pop"); void c.offsetWidth; c.classList.add("pop");
+  }));
+
+  // Typing tagline
+  const tag = $(".tagline"), phrases = [tag.textContent.trim(), "Modelling. Simulating. Controlling.", "From equations of motion to flight software."];
+  if (!still) {
+    tag.setAttribute("aria-label", phrases[0]);
+    const txt = document.createElement("span"), caret = document.createElement("span");
+    caret.className = "caret"; tag.replaceChildren(txt, caret);
+    let p = 0, n = 0, dir = 1;
+    (function type() {
+      n += dir; txt.textContent = phrases[p].slice(0, n);
+      let wait = dir > 0 ? 55 : 25;
+      if (n === phrases[p].length) { dir = -1; wait = 2200; }
+      else if (n === 0) { dir = 1; p = (p + 1) % phrases.length; wait = 300; }
+      setTimeout(type, wait);
+    })();
+  }
+
+  // Count-up numbers
+  $$(".stats b").forEach(el => {
+    const end = el.dataset.count === "projects" ? $$("#projects .card").length : +el.dataset.count;
+    const dp = +el.dataset.dp || 0;
+    if (still) return el.textContent = end.toFixed(dp);
+    let t0;
+    requestAnimationFrame(function step(t) {
+      t0 ??= t; const k = Math.min((t - t0) / 1600, 1);
+      el.textContent = (end * (1 - (1 - k) ** 3)).toFixed(dp);
+      if (k < 1) requestAnimationFrame(step);
+    });
+  });
+
+  // Hero particle network that follows the mouse
+  const hero = $("#about"), cv = $("#stars"), g = cv.getContext("2d");
+  let W, H, pts = [], mouse = null, seen = true;
+  function size() {
+    const d = Math.min(devicePixelRatio || 1, 2); W = hero.clientWidth; H = hero.clientHeight;
+    cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
+    pts = Array.from({ length: Math.min(80, W * H / 12000 | 0) }, () =>
+      ({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35 }));
+    if (still) stars();
+  }
+  const link = (a, b, max) => {
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (d > max) return;
+    g.strokeStyle = `rgba(56,217,245,${.3 * (1 - d / max)})`;
+    g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+  };
+  function stars() {
+    g.clearRect(0, 0, W, H);
+    pts.forEach((a, i) => {
+      a.x = (a.x + a.vx + W) % W; a.y = (a.y + a.vy + H) % H;
+      g.fillStyle = "rgba(56,217,245,.6)"; g.fillRect(a.x - 1, a.y - 1, 2, 2);
+      for (let j = i + 1; j < pts.length; j++) link(a, pts[j], 110);
+      if (mouse) link(a, mouse, 170);
+    });
+  }
+  hero.addEventListener("pointermove", e => { const r = hero.getBoundingClientRect(); mouse = { x: e.clientX - r.left, y: e.clientY - r.top }; });
+  hero.addEventListener("pointerleave", () => mouse = null);
+  new IntersectionObserver(e => seen = e[0].isIntersecting).observe(hero);
+  addEventListener("resize", size); size();
+  if (!still) (function loop() { if (seen) stars(); requestAnimationFrame(loop); })();
+
+  // PID playground
+  const plot = $("#plot"), rig = $("#rig"), DT = .002, T = 8;
+  let data = [], start = 0, raf, labSeen = false;
+  function simulate() {
+    const [kp, ki, kd] = ["kp", "ki", "kd"].map(id => {
+      const v = +$("#" + id).value; $("#" + id + "o").textContent = v; return v;
+    });
+    let x = 0, v = 0, I = 0, peak = 0, last = 0;
+    data = [];
+    for (let i = 0; i <= T / DT; i++) {
+      data.push(x);
+      const e = 1 - x; I += e * DT;
+      v += (kp * e + ki * I - kd * v - v - 4 * x) * DT; x += v * DT;
+      peak = Math.max(peak, x);
+      if (Math.abs(1 - x) > .02) last = i * DT;
+    }
+    const stable = (1 + kd) * (4 + kp) > ki;  // Routh-Hurwitz condition
+    $("#os").textContent = stable ? Math.max(0, (peak - 1) * 100).toFixed(1) + "%" : "–";
+    $("#ts").textContent = stable && last < T - .05 ? last.toFixed(2) + " s" : "not settled";
+    $("#ess").textContent = stable ? Math.abs(1 - data.at(-1)).toFixed(3) : "–";
+    $("#stab").textContent = stable ? "STABLE" : "⚠ UNSTABLE";
+    $("#stab").style.color = stable ? "" : "#ff6b7a";
+  }
+  function fit(c) {
+    const d = Math.min(devicePixelRatio || 1, 2), w = c.clientWidth, h = c.clientHeight;
+    if (c.width !== Math.round(w * d)) { c.width = w * d; c.height = h * d; }
+    const x = c.getContext("2d"); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, h);
+    return [x, w, h];
+  }
+  function draw(k) {
+    const [p, w, h] = fit(plot), Y = v => h - 20 - Math.max(-.2, Math.min(2.2, v)) / 2.2 * (h - 35);
+    p.font = "11px monospace"; p.fillStyle = "#93a1b8"; p.strokeStyle = "#232d40"; p.lineWidth = 1;
+    [0, .5, 1, 1.5, 2].forEach(v => { p.beginPath(); p.moveTo(28, Y(v)); p.lineTo(w, Y(v)); p.stroke(); p.fillText(v.toFixed(1), 2, Y(v) + 4); });
+    p.fillText("0 s", 28, h - 2); p.fillText(T + " s", w - 24, h - 2);
+    p.setLineDash([5, 5]); p.strokeStyle = "#4f8cff"; p.beginPath(); p.moveTo(28, Y(1)); p.lineTo(w, Y(1)); p.stroke(); p.setLineDash([]);
+    const n = Math.floor(k * (data.length - 1));
+    p.strokeStyle = "#38d9f5"; p.lineWidth = 2; p.beginPath();
+    for (let i = 0; i <= n; i += 5) p.lineTo(28 + i / (data.length - 1) * (w - 30), Y(data[i]));
+    p.stroke();
+    const [r, rw, rh] = fit(rig), x = 40 + Math.max(-.1, Math.min(2.2, data[n])) / 2.2 * (rw - 90), y = rh / 2;
+    r.strokeStyle = "#93a1b8"; r.lineWidth = 2; r.beginPath(); r.moveTo(8, 12); r.lineTo(8, rh - 12); r.moveTo(8, y);
+    for (let i = 1; i < 16; i++) r.lineTo(8 + i / 16 * (x - 8), y + (i % 2 ? -11 : 11));
+    r.lineTo(x, y); r.stroke();
+    r.fillStyle = "#38d9f5"; r.fillRect(x, y - 20, 40, 40);
+    const target = 40 + 1 / 2.2 * (rw - 90) + 20;
+    r.strokeStyle = "#4f8cff"; r.setLineDash([4, 4]); r.beginPath(); r.moveTo(target, 4); r.lineTo(target, rh - 4); r.stroke(); r.setLineDash([]);
+  }
+  function play() {
+    cancelAnimationFrame(raf); simulate();
+    if (still) return draw(1);
+    start = performance.now();
+    (function frame(t) { const k = Math.max(0, Math.min((t - start) / 4000, 1)); draw(k); if (k < 1) raf = requestAnimationFrame(frame); })(start);
+  }
+  ["kp", "ki", "kd"].forEach(id => $("#" + id).addEventListener("input", play));
+  $$("[data-g]").forEach(b => b.onclick = () => { b.dataset.g.split(",").forEach((v, i) => $("#" + ["kp", "ki", "kd"][i]).value = v); play(); });
+  $("#replay").onclick = play;
+  addEventListener("resize", () => draw(1));
+  simulate(); draw(0);
+  new IntersectionObserver((e, o) => { if (e[0].isIntersecting && !labSeen) { labSeen = true; play(); o.disconnect(); } }, { threshold: .3 }).observe(plot);
+})();
 </script>
 </body>
 </html>
